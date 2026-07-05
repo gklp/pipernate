@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [master, master-v2]
+    branches: [master]
   pull_request:
-    branches: [master, master-v2]
+    branches: [master]
 
 # Least privilege: no job here needs to write to the repository.
 permissions:
