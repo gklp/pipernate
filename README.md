@@ -5,7 +5,7 @@
 <p align="center"><b>A lightweight PHP ORM — fluent queries, relations, transactions, caching.</b></p>
 
 <p align="center">
-  <a href="https://github.com/gklp/pipernate/actions/workflows/ci.yml"><img src="https://github.com/gklp/pipernate/actions/workflows/ci.yml/badge.svg?branch=master-v2" alt="CI"></a>
+  <a href="https://github.com/gklp/pipernate/actions/workflows/ci.yml"><img src="https://github.com/gklp/pipernate/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/php-%5E8.2-777bb3" alt="PHP ^8.2">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0">
 </p>
