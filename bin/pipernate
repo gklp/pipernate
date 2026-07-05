@@ -1,0 +1,148 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Pipernate CLI.
+ *
+ *   php bin/pipernate generate:models --db=shop --out=./models --namespace="App\\Models"
+ *   php bin/pipernate generate:models --driver=sqlite --path=app.db --out=./models --namespace="App\\Models"
+ *
+ * The DB password is read from the PIPERNATE_DB_PASS environment variable
+ * (PIPERNATE_MYSQL_PASS also accepted) so it never appears on the command line,
+ * where it would be visible in process listings. --pass is accepted but
+ * discouraged.
+ */
+
+foreach ([__DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php'] as $autoload) {
+    if (is_file($autoload)) {
+        require $autoload;
+        break;
+    }
+}
+
+use Pipernate\Config;
+use Pipernate\Connection\Connection;
+use Pipernate\Generator\ModelGenerator;
+
+/**
+ * @param list<string> $argv
+ * @return array<string, string>
+ */
+function parseOptions(array $argv): array
+{
+    $options = [];
+    foreach ($argv as $arg) {
+        if (preg_match('/^--([a-z0-9\-]+)=(.*)$/i', $arg, $m) === 1) {
+            $options[$m[1]] = $m[2];
+        }
+    }
+
+    return $options;
+}
+
+function fail(string $message): never
+{
+    fwrite(STDERR, "\033[31mError:\033[0m " . $message . "\n");
+    exit(1);
+}
+
+$argv = $_SERVER['argv'];
+$command = $argv[1] ?? '';
+
+if ($command !== 'generate:models') {
+    fwrite(STDOUT, <<<TXT
+    Pipernate CLI
+
+    Usage:
+      php bin/pipernate generate:models [options]
+
+    Options:
+      --driver=mysql       mysql | mariadb | pgsql | sqlite (default: mysql)
+      --host=127.0.0.1     Server host (mysql/mariadb/pgsql)
+      --port=PORT          Server port (default: 3306 mysql/mariadb, 5432 pgsql)
+      --db=NAME            Database/schema name (required except sqlite)
+      --user=USER          User (default: root; pgsql default: postgres)
+      --path=FILE          SQLite database file (sqlite only, required)
+      --out=./models       Output directory (required)
+      --namespace="App\\Models"   Namespace for generated classes (required)
+      --table=NAME         Generate a single table (default: all base tables)
+
+    The password is read from the PIPERNATE_DB_PASS environment variable
+    (PIPERNATE_MYSQL_PASS also accepted).
+
+    TXT);
+    exit($command === '' || $command === 'help' || $command === '--help' ? 0 : 1);
+}
+
+$options = parseOptions(array_slice($argv, 2));
+
+$driver = $options['driver'] ?? 'mysql';
+$outDir = $options['out'] ?? fail('--out is required.');
+$namespace = $options['namespace'] ?? fail('--namespace is required.');
+$database = $options['db'] ?? '';
+if ($database === '' && $driver !== 'sqlite') {
+    fail('--db is required.');
+}
+
+$password = getenv('PIPERNATE_DB_PASS');
+if ($password === false) {
+    $password = getenv('PIPERNATE_MYSQL_PASS');
+}
+if ($password === false) {
+    $password = $options['pass'] ?? '';
+    if (isset($options['pass'])) {
+        fwrite(STDERR, "\033[33mWarning:\033[0m prefer PIPERNATE_DB_PASS over --pass (argv is visible to other processes).\n");
+    }
+}
+
+$config = match ($driver) {
+    'mysql' => Config::mysql(
+        host: $options['host'] ?? '127.0.0.1',
+        database: $database,
+        username: $options['user'] ?? 'root',
+        password: $password,
+        port: (int) ($options['port'] ?? 3306),
+    ),
+    'mariadb' => Config::mariadb(
+        host: $options['host'] ?? '127.0.0.1',
+        database: $database,
+        username: $options['user'] ?? 'root',
+        password: $password,
+        port: (int) ($options['port'] ?? 3306),
+    ),
+    'pgsql' => Config::postgres(
+        host: $options['host'] ?? '127.0.0.1',
+        database: $database,
+        username: $options['user'] ?? 'postgres',
+        password: $password,
+        port: (int) ($options['port'] ?? 5432),
+    ),
+    'sqlite' => Config::sqlite($options['path'] ?? fail('--path is required for sqlite.')),
+    default => fail(sprintf('Unknown driver "%s". Use mysql, mariadb, pgsql or sqlite.', $driver)),
+};
+
+if (!is_dir($outDir) && !mkdir($outDir, 0775, true) && !is_dir($outDir)) {
+    fail(sprintf('Could not create output directory "%s".', $outDir));
+}
+
+$generator = new ModelGenerator(new Connection($config));
+
+$tables = isset($options['table']) ? [$options['table']] : $generator->tables($database);
+if ($tables === []) {
+    fail('No tables found.');
+}
+
+foreach ($tables as $table) {
+    $source = $generator->generate($database, $table, $namespace);
+
+    // Derive the file name from the class name in the rendered source header.
+    $className = preg_match('/final class (\w+)/', $source, $m) === 1 ? $m[1] : $table;
+
+    $path = rtrim($outDir, '/\\') . DIRECTORY_SEPARATOR . $className . '.php';
+    file_put_contents($path, $source);
+    fwrite(STDOUT, "generated {$path}\n");
+}
+
+fwrite(STDOUT, "\033[32mDone.\033[0m\n");

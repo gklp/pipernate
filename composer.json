@@ -1,0 +1,41 @@
+{
+    "name": "gklp/pipernate",
+    "description": "Pipernate - PHP Object Relational Mapping Framework: fluent Criteria API, relations, transactions and pluggable caching.",
+    "type": "library",
+    "license": "Apache-2.0",
+    "keywords": ["orm", "database", "pdo", "sql", "query-builder", "mysql", "mariadb", "postgresql", "sqlite", "criteria", "cache", "memcached", "relations", "transactions", "zero-dependencies", "php8"],
+    "authors": [
+        { "name": "gokalp" }
+    ],
+    "support": {
+        "issues": "https://github.com/gklp/pipernate/issues",
+        "source": "https://github.com/gklp/pipernate"
+    },
+    "require": {
+        "php": "^8.2",
+        "ext-pdo": "*"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.2",
+        "phpunit/phpunit": "^10.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Pipernate\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Pipernate\\Tests\\": "tests/"
+        }
+    },
+    "bin": ["bin/pipernate"],
+    "config": {
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit",
+        "test:e2e": "phpunit --group e2e",
+        "stan": "phpstan analyse"
+    }
+}

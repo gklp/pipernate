@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [master, master-v2]
+  pull_request:
+    branches: [master, master-v2]
+
+# Least privilege: no job here needs to write to the repository.
+permissions:
+  contents: read
+
+jobs:
+  static:
+    name: PHPStan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo, pdo_sqlite, pdo_mysql
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress
+
+      - name: Run PHPStan
+        run: composer stan
+
+  tests:
+    name: Tests (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo, pdo_sqlite, pdo_mysql
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress
+
+      - name: Run unit + integration tests (in-memory SQLite)
+        run: vendor/bin/phpunit
+
+  e2e:
+    name: E2E (MySQL, MariaDB, PostgreSQL, memcached)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        ports:
+          - 3307:3306
+        env:
+          MYSQL_ROOT_PASSWORD: local-test-only-changeme
+          MYSQL_DATABASE: pipernate_test
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -plocal-test-only-changeme"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+      mariadb:
+        image: mariadb:11
+        ports:
+          - 3308:3306
+        env:
+          MARIADB_ROOT_PASSWORD: local-test-only-changeme
+          MARIADB_DATABASE: pipernate_test
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+      postgres:
+        image: postgres:16-alpine
+        ports:
+          - 5433:5432
+        env:
+          POSTGRES_PASSWORD: local-test-only-changeme
+          POSTGRES_DB: pipernate_test
+        options: >-
+          --health-cmd="pg_isready -U postgres"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+      memcached:
+        image: memcached:1.6-alpine
+        ports:
+          - 11211:11211
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo, pdo_sqlite, pdo_mysql, pdo_pgsql
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress
+
+      # Service ports match the defaults in phpunit.xml (3307/3308/5433/11211),
+      # and the passwords are the same local-test-only placeholders.
+      - name: Run end-to-end tests
+        run: vendor/bin/phpunit --group e2e

@@ -1,0 +1,50 @@
+# Local-only test dependencies for the e2e suite. Everything binds to 127.0.0.1
+# and is disposable. Credentials come from the environment (see .env.example);
+# the defaults below are clearly-labeled placeholders, never real secrets.
+services:
+  mysql:
+    image: mysql:8.4
+    # 3307 on the host avoids clashing with a local MySQL on 3306.
+    ports:
+      - "127.0.0.1:3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: "${PIPERNATE_MYSQL_PASS:-local-test-only-changeme}"
+      MYSQL_DATABASE: "${PIPERNATE_MYSQL_DB:-pipernate_test}"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  memcached:
+    image: memcached:1.6-alpine
+    ports:
+      - "127.0.0.1:11211:11211"
+
+  mariadb:
+    image: mariadb:11
+    # 3308 to avoid clashing with the mysql service (3307) and a local MySQL (3306).
+    ports:
+      - "127.0.0.1:3308:3306"
+    environment:
+      MARIADB_ROOT_PASSWORD: "${PIPERNATE_MARIADB_PASS:-local-test-only-changeme}"
+      MARIADB_DATABASE: "${PIPERNATE_MARIADB_DB:-pipernate_test}"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  postgres:
+    image: postgres:16-alpine
+    # 5433 to avoid clashing with a local PostgreSQL on 5432.
+    ports:
+      - "127.0.0.1:5433:5432"
+    environment:
+      POSTGRES_PASSWORD: "${PIPERNATE_PG_PASS:-local-test-only-changeme}"
+      POSTGRES_DB: "${PIPERNATE_PG_DB:-pipernate_test}"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 5s
+      retries: 20

@@ -1,0 +1,46 @@
+# Composer
+/vendor/
+# Pipernate is a library, so its lockfile is not committed (consumers resolve).
+composer.lock
+
+# Environment / secrets — never commit real credentials.
+# .env.example IS tracked as a template (see the negation below).
+.env
+.env.*
+!.env.example
+
+# PHPUnit
+/.phpunit.cache/
+.phpunit.result.cache
+
+# Coverage / build output
+/coverage/
+/build/
+clover.xml
+coverage.xml
+coverage.clover
+
+# Static analysis / code style caches
+# phpstan.dist.neon is tracked; a local phpstan.neon override wins and stays local.
+phpstan.neon
+.phpstan.cache/
+.php-cs-fixer.cache
+.php_cs.cache
+
+# IDEs / editors
+/.idea/
+/.vscode/
+*.iml
+*.swp
+*~
+
+# Logs & temp
+*.log
+*.tmp
+*.bak
+
+# OS junk
+.DS_Store
+Thumbs.db
+Desktop.ini
+desktop.ini

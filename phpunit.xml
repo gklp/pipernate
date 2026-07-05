@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         cacheDirectory=".phpunit.cache"
+         colors="true"
+         failOnRisky="true"
+         failOnWarning="true">
+    <testsuites>
+        <testsuite name="unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="integration">
+            <directory>tests/Integration</directory>
+        </testsuite>
+        <testsuite name="e2e">
+            <directory>tests/E2E</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>src</directory>
+        </include>
+    </source>
+    <groups>
+        <exclude>
+            <group>e2e</group>
+        </exclude>
+    </groups>
+    <!--
+        E2E defaults for a LOCAL, localhost-only, throwaway Docker test container.
+        These are NOT real credentials. Override any of them via real environment
+        variables (they take precedence) or a gitignored .env for docker-compose.
+    -->
+    <php>
+        <env name="PIPERNATE_MYSQL_HOST" value="127.0.0.1"/>
+        <env name="PIPERNATE_MYSQL_PORT" value="3307"/>
+        <env name="PIPERNATE_MYSQL_DB" value="pipernate_test"/>
+        <env name="PIPERNATE_MYSQL_USER" value="root"/>
+        <env name="PIPERNATE_MYSQL_PASS" value="local-test-only-changeme"/>
+        <env name="PIPERNATE_MEMCACHED_HOST" value="127.0.0.1"/>
+        <env name="PIPERNATE_MEMCACHED_PORT" value="11211"/>
+        <env name="PIPERNATE_MARIADB_HOST" value="127.0.0.1"/>
+        <env name="PIPERNATE_MARIADB_PORT" value="3308"/>
+        <env name="PIPERNATE_MARIADB_DB" value="pipernate_test"/>
+        <env name="PIPERNATE_MARIADB_USER" value="root"/>
+        <env name="PIPERNATE_MARIADB_PASS" value="local-test-only-changeme"/>
+        <env name="PIPERNATE_PG_HOST" value="127.0.0.1"/>
+        <env name="PIPERNATE_PG_PORT" value="5433"/>
+        <env name="PIPERNATE_PG_DB" value="pipernate_test"/>
+        <env name="PIPERNATE_PG_USER" value="postgres"/>
+        <env name="PIPERNATE_PG_PASS" value="local-test-only-changeme"/>
+    </php>
+</phpunit>
